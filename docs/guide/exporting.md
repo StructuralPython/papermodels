@@ -45,10 +45,10 @@ areas load it, and where. The loads have no magnitudes (each is a placeholder
 of 1); each is labelled with its source instead:
 
 ```python
-import beamz9000 as bz   # uv add beamz9000
+import beamz9000 as bz   # uv add "beamz9000>=0.8"
 
 beam = loaded_elements["FB3.1"].to_beamz(node_labels="auto")
-bz.draw(bz.parse_scheme({"FB3.1": beam}), "FB3.1.svg")
+bz.draw(beam, "FB3.1.svg")
 ```
 
 - A point load from a member above (a joist of an array, `J3.0-5`, or a
@@ -60,9 +60,9 @@ bz.draw(bz.parse_scheme({"FB3.1": beam}), "FB3.1.svg")
 - The supports are a pin, then rollers. An end that bears on a support
   starts the beam at that support's centre; an end that runs past the
   outermost support is a cantilever. Loads are trimmed to the beam's ends.
-- With `length_unit="ft"` (or `"m"`), the spans carry that unit; add a
-  forallpeople environment to the scheme:
-  `bz.parse_scheme({"_environment": "structural", "FB3.1": beam})`.
+- With `length_unit="ft"` (or `"m"`), the spans carry that unit. beamz9000
+  reads it in forallpeople's "structural" environment; `bz.parse_beam(beam)`
+  gives the validated beamz9000 `Beam`.
 - Any other beamz9000 beam keys pass through, e.g. `node_labels="auto"` or
   `display={"legend": "top"}`.
 
