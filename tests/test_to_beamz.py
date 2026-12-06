@@ -120,11 +120,9 @@ def test_every_member_draws_in_beamz9000(sketch_joists, length_unit):
     for tag, elem in sketch_joists.items():
         if elem.geometry.geom_type != "LineString":
             continue
-        scheme = {tag: elem.to_beamz(length_unit=length_unit)}
-        if length_unit:
-            scheme["_environment"] = "structural"
-        spec = bz.from_scheme(bz.parse_scheme(scheme)[tag])
+        beam = elem.to_beamz(length_unit=length_unit)
+        spec = bz.from_scheme(beam)  # Units: "structural" by default.
         assert [l.label1 for l in spec.loads] == [
-            load["label"] for _, load in _loads(scheme[tag])
+            load["label"] for _, load in _loads(beam)
         ]
         assert not spec.keys  # Symbolic: no load cases, no legend.

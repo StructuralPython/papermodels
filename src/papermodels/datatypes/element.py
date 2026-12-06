@@ -1038,10 +1038,10 @@ class LoadedElement(Element):
         'beam_options': Any other keys of the beamz9000 beam, added as given,
             e.g. node_labels="auto" or display={"legend": "none"}.
 
-        To draw it with beamz9000:
+        To draw it with beamz9000 (0.8 or later):
 
             import beamz9000 as bz
-            bz.draw(bz.parse_scheme({elem.tag: elem.to_beamz()}), "beam.svg")
+            bz.draw(elem.to_beamz(), "beam.svg")
         """
         if self.geometry.geom_type != "LineString":
             raise ValueError(

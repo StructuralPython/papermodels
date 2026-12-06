@@ -7,6 +7,7 @@ name = "papermodels"
 authors = [{name = "Connor Ferster", email = "connor@structuralpython.com"}]
 license = {file = "LICENSE"}
 dynamic = ["version", "description"]
+requires-python = ">=3.11"
 dependencies = [
     "shapely >= 2.0.0",
     "matplotlib",
@@ -33,6 +34,7 @@ graphviz = [
 
 [dependency-groups]
 dev = [
+    "beamz9000>=0.8.0 ; python_full_version >= '3.12'",
     "black>=25.1.0",
     "ipykernel>=6.30.1",
     "pytest",
