@@ -218,7 +218,16 @@ def pike_annotation_to_pm_annotation(
         fill_opacity = global_opacity
     if global_opacity != Decimal("1.0") and line_opacity == Decimal("1.0"):
         line_opacity = global_opacity
-    line_width = stream_dict.get("w", (1,))[0]
+    # The width the appearance stream draws with (Bluebeam), else the
+    # annotation's border style (/BS /W, which every editor writes), else 1.
+    stream_width = stream_dict.get("w") or ()
+    border_width = annot.get("/BS", {}).get("/W", None)
+    if stream_width:
+        line_width = stream_width[0]
+    elif border_width is not None:
+        line_width = Decimal(str(border_width))
+    else:
+        line_width = 1
 
     line_type = get_dash_pattern(annot, utf_stream)
 

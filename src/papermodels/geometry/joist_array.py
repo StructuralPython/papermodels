@@ -348,20 +348,42 @@ def prototype_cantilevers(
 ) -> tuple[float, float]:
     """
     Signed cantilevers (cant_a, cant_b) of the prototype past its outer supports,
-    measured in the frame: A at the smaller-t end.  A cantilever below
-    ``tolerance`` — including a negative one, where the prototype was drawn to a
-    wall face short of the centerline — is 0, so joists always reach their
-    outer supports.
+    measured in the frame: A at the smaller-t end.  Joists span design spans,
+    centre to centre of their supports, so an overhang that is really the joist's
+    bearing is not a cantilever and is 0:
+
+    - an end that lies within its outer support as drawn (e.g. a joist drawn to
+      the far face of a wall polygon);
+    - an overhang below ``tolerance`` (e.g. a joist drawn past a beam line, which
+      has no width), including a negative one, where the prototype was drawn to
+      a wall face short of the centerline, so joists always reach their outer
+      supports.
     """
     if len(supports) < 2:
         raise geom_ops.GeometryError("A joist prototype needs at least two supports.")
     s_p = frame.ts(prototype.interpolate(0.5, normalized=True))[1]
-    ts = sorted(_t_on_line(frame, sup.line, s_p) for sup in supports)
+    ordered = sorted(supports, key=lambda sup: _t_on_line(frame, sup.line, s_p))
+    ts = [_t_on_line(frame, sup.line, s_p) for sup in ordered]
     t_min, t_max = frame.t_range(prototype)
     cant_a, cant_b = ts[0] - t_min, t_max - ts[-1]
+    start, end = Point(prototype.coords[0]), Point(prototype.coords[-1])
+    if frame.ts(start)[0] > frame.ts(end)[0]:
+        start, end = end, start
+    if _within_support(start, ordered[0]):
+        cant_a = 0.0
+    if _within_support(end, ordered[-1]):
+        cant_b = 0.0
     cant_a = cant_a if cant_a >= tolerance and cant_a > 0 else 0.0
     cant_b = cant_b if cant_b >= tolerance and cant_b > 0 else 0.0
     return cant_a, cant_b
+
+
+def _within_support(point: Point, support: Support) -> bool:
+    """True if 'point' lies within the area 'support' covers as drawn (a polygon)."""
+    source = support.source
+    if source is None or source.geom_type not in ("Polygon", "MultiPolygon"):
+        return False
+    return source.buffer(EPS).covers(point)
 
 
 def outer_supports(

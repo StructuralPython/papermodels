@@ -28,6 +28,10 @@ Home = "https://github.com/structuralpython/papermodels"
 Documentation = "https://papermodels.structuralpython.com"
 
 [project.optional-dependencies]
+units = [
+    "forallpeople>=4.0.0",
+    "pyyaml",
+]
 graphviz = [
     "pygraphviz>=1.14",
 ]
@@ -36,6 +40,8 @@ graphviz = [
 dev = [
     "beamz9000>=0.8.0 ; python_full_version >= '3.12'",
     "black>=25.1.0",
+    "forallpeople>=4.0.0",
+    "pyyaml",
     "ipykernel>=6.30.1",
     "pytest",
     "pytest-check>=2.5.4",
