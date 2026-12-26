@@ -1237,7 +1237,7 @@ class GeometryGraph(nx.DiGraph):
                 suppress_warnings=suppress_warnings,
             )
         tag_counter = Counter(tag_checker)
-        tag_counter.pop(None)  # Exclude None tags from the check
+        tag_counter.pop(None, None)  # Exclude None tags from the check
         duplicate_tags = [tag for tag in tag_counter if tag_counter[tag] > 1]
         if duplicate_tags:
             raise ValueError(
