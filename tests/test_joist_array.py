@@ -405,3 +405,45 @@ def test_array_is_invariant_to_prototype_direction_and_jitter(angle):
         assert len(jit.joists) == len(base.joists)
         for j, k in zip(base.joists, jit.joists):
             assert j.geometry.hausdorff_distance(k.geometry) < 1e-5
+
+
+# -- design spans: an end within its support as drawn is bearing, not a cantilever
+
+
+def _wall(gid, y, thickness=0.5, x0=-5.0, x1=5.0):
+    """A wall polygon along x at height y, indexed by its centerline."""
+    poly = box(x0, y - thickness / 2, x1, y + thickness / 2)
+    return ja.Support(gid, LineString([(x0, y), (x1, y)]), poly)
+
+
+@pytest.mark.parametrize("angle", [0, 30, 90, 215])
+def test_end_within_wall_is_not_a_cantilever(angle):
+    # Drawn to the walls' outer faces: 0.25 past each centerline, inside the wall.
+    proto = LineString([(0, -0.25), (0, 12.25)])
+    supports = [_wall("W1", 0.0), _wall("W2", 12.0)]
+    proto = aff.rotate(proto, angle, origin=(0, 0))
+    supports = [
+        ja.Support(s.gid, aff.rotate(s.line, angle, origin=(0, 0)), aff.rotate(s.source, angle, origin=(0, 0)))
+        for s in supports
+    ]
+    frame = ja.ArrayFrame.from_prototype(proto)
+    assert ja.prototype_cantilevers(frame, proto, supports, tolerance=0.0) == (0.0, 0.0)
+
+
+def test_end_past_wall_is_a_cantilever():
+    proto = LineString([(0, 0.0), (0, 14.0)])
+    supports = [_wall("W1", 0.0), _wall("W2", 12.0)]
+    frame = ja.ArrayFrame.from_prototype(proto)
+    cants = sorted(ja.prototype_cantilevers(frame, proto, supports, tolerance=0.0))
+    assert cants[0] == 0.0
+    assert math.isclose(cants[1], 2.0)
+
+
+def test_overhang_past_beam_line_needs_tolerance():
+    # A beam line has no width: an overhang is bearing only within the tolerance.
+    proto = LineString([(0, -0.167), (0, 12.167)])
+    supports = [S("B1", [(-5, 0), (5, 0)]), S("B2", [(-5, 12), (5, 12)])]
+    frame = ja.ArrayFrame.from_prototype(proto)
+    cants = ja.prototype_cantilevers(frame, proto, supports, tolerance=0.02)
+    assert all(math.isclose(c, 0.167) for c in cants)
+    assert ja.prototype_cantilevers(frame, proto, supports, tolerance=0.5) == (0.0, 0.0)

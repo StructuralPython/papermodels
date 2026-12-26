@@ -117,6 +117,46 @@ extent, draw one of:
 See {class}`~papermodels.datatypes.joist_models.JoistArrayModel` and the
 {doc}`/design/index` notes for how stations are placed.
 
+Joists span **design spans**: centre to centre of their supports, or to the end
+of a cantilever. A prototype drawn past its support's centreline to bear on it,
+for example to the far face of a wall, is not given a short cantilever:
+
+- an end that lies inside a support drawn as a polygon (a wall) bears on it;
+- an end past a support drawn as a line (a beam, which has no width) bears on it
+  when it overhangs by less than the graph's `cantilever_abs_tol`.
+
+Only an end past both is a cantilever.
+
+## Quantities with units
+
+Lengths and loads can be written with units when the graph knows the units its
+model computes in ({mod}`papermodels.units`, with `pip install papermodels[units]`):
+
+```python
+from papermodels.units import ModelUnits, load_yaml
+
+units = ModelUnits(length="ft", force="lb")  # what the drawing scale yields
+graph = GeometryGraph.from_pdf_file(
+    "plans.pdf", scale=QUARTER_INCH_SCALE, cantilever_abs_tol="6 in", units=units
+)
+graph.assign_collector_behaviour(JoistArrayModel, joists, spacing="16 in")
+
+occupancies = load_yaml("loads.yml", units)  # {"residential": {"D": 15.0, "L": 40.0}}
+```
+
+where `loads.yml` is written as for forallpeople's `yaml+units` loader:
+
+```yaml
+_environment: us_structural
+residential: {D: 15 psf, L: 1.9 kPa}
+```
+
+Text is read with forallpeople's parser, so any unit it knows is accepted,
+along with imperial fractions such as `1 1/2 in`. Each quantity becomes a plain
+number by what it measures: lengths in the model's length unit, pressures in
+force/length², line loads in force/length, and so on. Plain numbers are taken
+to be in model units already.
+
 ## Tags
 
 Every element gets a unique tag of the form `{INITIALS}{PAGE}.{INDEX}`, for

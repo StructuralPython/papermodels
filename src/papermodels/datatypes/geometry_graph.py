@@ -32,6 +32,7 @@ from ..datatypes.element import (
     NODE_ABS_TOL,
 )
 from ..datatypes.geometry_model import GeometryModel
+from ..units import ModelUnits, is_quantity, is_quantity_text
 from ..paper.annotations import (
     Annotation,
     scale_annotations,
@@ -95,10 +96,14 @@ class GeometryGraph(nx.DiGraph):
     def __init__(
         self,
         process_gravity_frame: bool = True,
-        cantilever_abs_tol: Optional[float] = 0.2,
+        cantilever_abs_tol: Optional[float | str] = 0.2,
         suppress_warnings: bool = False,
+        units: Optional[ModelUnits] = None,
     ):
         super().__init__()
+        # The units the model computes in; with them, lengths may be given as
+        # quantities (e.g. "6 in") here and to assign_collector_behaviour.
+        self.units: Optional[ModelUnits] = units
         self.process_gravity_frame = process_gravity_frame
         self.node_hash = None
         self.loading_geometries = None
@@ -107,11 +112,28 @@ class GeometryGraph(nx.DiGraph):
         self.legend_entries = None
         self.pdf_path = None
         self.omitted = {}
-        self.cantilever_abs_tol: Optional[float] = cantilever_abs_tol
+        self.cantilever_abs_tol: Optional[float] = self._model_length(
+            cantilever_abs_tol, "cantilever_abs_tol"
+        )
         self.suppress_warnings = suppress_warnings
         # Spatial index + canonical node registry over the final element
         # geometry; see build_geometry_model.
         self.geometry_model: Optional[GeometryModel] = None
+
+    def _model_length(self, value, name: str):
+        """
+        'value' as a number in the model's length unit: a quantity (e.g. "6 in",
+        or a forallpeople Physical) is converted with self.units; a number is
+        returned unchanged.
+        """
+        if not (is_quantity_text(value) or is_quantity(value)):
+            return value
+        if self.units is None:
+            raise ValueError(
+                f"{name}={value!r} has units, so the graph needs to know the model's "
+                "units: pass units=ModelUnits(length=..., force=...)."
+            )
+        return self.units.length_number(value)
 
     @property
     def collector_elements(self):
@@ -167,13 +189,16 @@ class GeometryGraph(nx.DiGraph):
             TRANSFER_LINES_CANNOT_INTERSECT_WITH_LINEAR_POLYGONS
         ],
         suppress_warnings: bool = False,
+        units: Optional[ModelUnits] = None,
     ) -> GeometryGraph:
         """
         Returns a GeometryGraph (networkx.DiGraph) based upon the intersections and correspondents
         of the 'elements'.
         """
         g = cls(
-            cantilever_abs_tol=cantilever_abs_tol, suppress_warnings=suppress_warnings
+            cantilever_abs_tol=cantilever_abs_tol,
+            suppress_warnings=suppress_warnings,
+            units=units,
         )
         elements_copy = deepcopy(elements)
         if intersection_rules is None:
@@ -798,8 +823,13 @@ class GeometryGraph(nx.DiGraph):
             If None, then all elements will be assigned the collector behaviour.
 
         '*args' and '**kwargs': These are passed through to the 'element_constructor'
-            function
+            function. Keyword arguments given as quantities (e.g. spacing="16 in",
+            or a forallpeople Physical) are lengths, converted to the model's
+            length unit with self.units.
         """
+        kwargs = {
+            key: self._model_length(value, key) for key, value in kwargs.items()
+        }
         collectors = self.collector_elements
 
         for node in collectors:
@@ -850,6 +880,8 @@ class GeometryGraph(nx.DiGraph):
         process_gravity_frame: bool = True,
         show_skipped: bool = False,
         suppress_warnings: bool = False,
+        cantilever_abs_tol: Optional[float | str] = 0.2,
+        units: Optional[ModelUnits] = None,
     ):
         """
         Returns a GeometryGraph built from the geometric entities (LINE, LWPOLYLINE, INSERT)
@@ -867,6 +899,10 @@ class GeometryGraph(nx.DiGraph):
             resolving in-plane connectivity
         'show_skipped': Shows the skipped annotations that occured during pdf.load_pdf_annotations
         'suppress_warnings': Do not show user warnings during post-processing
+        'units': The ModelUnits the model computes in (papermodels.units), e.g.
+            ModelUnits(length="ft", force="lb") for a drawing scaled to feet. With
+            them, 'cantilever_abs_tol' and the lengths given to
+            assign_collector_behaviour (e.g. spacing="16 in") may be quantities.
         """
         if isinstance(legend_table, (str, pathlib.Path)):
             legend_table_path = pathlib.Path(legend_table)
@@ -951,7 +987,9 @@ class GeometryGraph(nx.DiGraph):
         graph = cls.from_elements(
             elements,
             process_gravity_frame=process_gravity_frame,
+            cantilever_abs_tol=cantilever_abs_tol,
             suppress_warnings=suppress_warnings,
+            units=units,
         )
         graph.parsed_annotations = tag_parsed_annotations(parsed_annotations)
         graph.raw_annotations = tag_parsed_annotations(raw_annotations)
@@ -1026,6 +1064,7 @@ class GeometryGraph(nx.DiGraph):
         show_skipped: bool = False,
         show_unimplemented: bool = False,
         suppress_warnings: bool = False,
+        units: Optional[ModelUnits] = None,
     ):
         """
         Returns a GeometryGraph built from that annotations in the provided PDF file
@@ -1061,6 +1100,10 @@ class GeometryGraph(nx.DiGraph):
         'show_unimplemented': Shows the annotations that were read but are not implemented in the
             parser yet.
         'suppress_warnings': Do not show user warnings during post-processing
+        'units': The ModelUnits the model computes in (papermodels.units), e.g.
+            ModelUnits(length="ft", force="lb") for a drawing scaled to feet. With
+            them, 'cantilever_abs_tol' and the lengths given to
+            assign_collector_behaviour (e.g. spacing="16 in") may be quantities.
         """
         annotations = pdf.load_pdf_annotations(
             pdf_filepath, show_skipped, show_unimplemented
@@ -1072,6 +1115,7 @@ class GeometryGraph(nx.DiGraph):
             process_gravity_frame=process_gravity_frame,
             cantilever_abs_tol=cantilever_abs_tol,
             suppress_warnings=suppress_warnings,
+            units=units,
         )
         graph.pdf_path = pathlib.Path(pdf_filepath).resolve()
         return graph
@@ -1089,6 +1133,7 @@ class GeometryGraph(nx.DiGraph):
         progress: bool = False,
         process_gravity_frame: bool = False,
         suppress_warnings: bool = False,
+        units: Optional[ModelUnits] = None,
     ):
         """
         Returns a GeometryGraph built from the provided annotations.
@@ -1219,6 +1264,7 @@ class GeometryGraph(nx.DiGraph):
             cantilever_abs_tol=cantilever_abs_tol,
             process_gravity_frame=process_gravity_frame,
             suppress_warnings=suppress_warnings,
+            units=units,
         )
         graph.parsed_annotations = tag_parsed_annotations(parsed_annotations_acc)
         graph.raw_annotations = tag_parsed_annotations(raw_annotations_acc)
