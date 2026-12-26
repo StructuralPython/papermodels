@@ -827,9 +827,7 @@ class GeometryGraph(nx.DiGraph):
             or a forallpeople Physical) are lengths, converted to the model's
             length unit with self.units.
         """
-        kwargs = {
-            key: self._model_length(value, key) for key, value in kwargs.items()
-        }
+        kwargs = {key: self._model_length(value, key) for key, value in kwargs.items()}
         collectors = self.collector_elements
 
         for node in collectors:

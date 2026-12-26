@@ -39,7 +39,9 @@ from typing import Any, Optional
 _IMPERIAL = {"in", "inch", "ft", "yd", "mi"}
 
 # "1 1/2 in" or "1/2 in" (a fraction where forallpeople expects a number).
-_FRACTION = re.compile(r"^\s*(?:(?P<whole>[+-]?\d+)\s+)?(?P<num>\d+)\s*/\s*(?P<den>\d+)(?P<rest>(?:\s+\S.*)?)$")
+_FRACTION = re.compile(
+    r"^\s*(?:(?P<whole>[+-]?\d+)\s+)?(?P<num>\d+)\s*/\s*(?P<den>\d+)(?P<rest>(?:\s+\S.*)?)$"
+)
 
 
 # Model units already read: {ModelUnits: {text: (SI value, dimensions)}}.
@@ -67,7 +69,9 @@ def is_quantity(value: Any) -> bool:
 
 
 # A number (or imperial fraction) followed by whitespace and unit text.
-_QUANTITY_TEXT = re.compile(r"^\s*[+-]?(?:\d[\d_]*(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?(?:\s+\d+)?(?:\s*/\s*\d+)?\s+\S")
+_QUANTITY_TEXT = re.compile(
+    r"^\s*[+-]?(?:\d[\d_]*(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?(?:\s+\d+)?(?:\s*/\s*\d+)?\s+\S"
+)
 
 
 def is_quantity_text(value: Any) -> bool:
@@ -154,13 +158,23 @@ class ModelUnits:
             try:
                 cache[text] = self._read(f"1 {text}")
             except UnitsError as err:
-                raise UnitsError(f"The model unit {text!r} can't be read: {err}") from None
+                raise UnitsError(
+                    f"The model unit {text!r} can't be read: {err}"
+                ) from None
         return cache[text]
 
     def unit_for(self, dimensions) -> str:
         """The model unit (text) that a quantity with 'dimensions' converts to."""
         L, F = self.length, self.force
-        for text in (L, f"{L}**2", F, f"{F}/{L}", f"{F}/{L}**2", f"{F}*{L}", f"{F}/{L}**3"):
+        for text in (
+            L,
+            f"{L}**2",
+            F,
+            f"{F}/{L}",
+            f"{F}/{L}**2",
+            f"{F}*{L}",
+            f"{F}/{L}**3",
+        ):
             if self._unit(text)[1] == dimensions:
                 return text
         raise UnitsError(
@@ -222,7 +236,10 @@ class ModelUnits:
 
         def walk(obj, path):
             if isinstance(obj, dict):
-                return {k: walk(v, f"{path}.{k}" if path else str(k)) for k, v in obj.items()}
+                return {
+                    k: walk(v, f"{path}.{k}" if path else str(k))
+                    for k, v in obj.items()
+                }
             if isinstance(obj, (list, tuple)):
                 items = [walk(v, f"{path}[{i}]") for i, v in enumerate(obj)]
                 return items if isinstance(obj, list) else type(obj)(items)
@@ -256,7 +273,9 @@ def load_yaml(path: pathlib.Path | str, units: ModelUnits = ModelUnits()) -> Any
     try:
         import yaml
     except ImportError:  # pragma: no cover
-        raise ImportError("Reading YAML needs PyYAML: pip install papermodels[units]") from None
+        raise ImportError(
+            "Reading YAML needs PyYAML: pip install papermodels[units]"
+        ) from None
     path = pathlib.Path(path)
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     if isinstance(data, dict) and "_environment" in data:
